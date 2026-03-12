@@ -1,0 +1,54 @@
+---
+description: Security rules for FlowPilot. Handles auth, user data, DOM access, and credentials.
+alwaysApply: true
+---
+
+# Security Policy
+
+Fix security issues immediately when found. No "fix later" unless it requires architectural change.
+
+## Extension-specific security
+
+Content scripts have unrestricted DOM access including password fields. Follow the "never capture, never store, never transmit" principle for credentials:
+
+- NEVER record input values for password fields or sensitive form inputs
+- NEVER capture or transmit raw page content to the dashboard — only selectors and action types
+- NEVER store auth tokens in localStorage or content scripts — use chrome.storage.local only
+- NEVER include page screenshots of sensitive content (login forms, financial data)
+- Workflows pause at authentication screens and wait for manual user input
+- All page content analysis for selector generation happens client-side within the extension
+
+## NEVER
+
+- Hardcode secrets, API keys, or credentials
+- Log secrets or tokens
+- Commit `.env`, `.env.local`, or credential files
+- Trust user-supplied IDs without server-side verification
+- Use service/admin keys in client-side code (extension or dashboard)
+- Allow unvalidated redirects
+- Silently swallow errors in auth or payment flows
+- Request more Chrome permissions than needed — use optional permissions
+- Store user page content or sensitive input values in Supabase
+
+## ALWAYS
+
+- Verify authentication in every API route / server action
+- Validate input type, length, and shape on the server
+- Scope database queries to the authenticated user / workspace via RLS
+- Use parameterized queries (never string concatenation for SQL)
+- Check for errors on every database operation
+- Use HTTPS for all external API calls
+- Use chrome.identity.launchWebAuthFlow with PKCE for extension auth
+- Refresh tokens before expiry, check auth state on service worker wake-up
+- Sanitize user input before rendering
+
+## On every code review
+
+- [ ] API routes verify auth before processing
+- [ ] No secrets in client-side code or logs
+- [ ] Database queries scoped by workspace via RLS
+- [ ] Input validated server-side
+- [ ] Error responses don't leak internal details
+- [ ] Extension permissions are minimal (activeTab, not <all_urls>)
+- [ ] No sensitive page content stored or transmitted
+- [ ] Auth tokens stored only in chrome.storage.local

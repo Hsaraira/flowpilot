@@ -1,0 +1,33 @@
+---
+description: Project identity and context. Loaded on every interaction.
+alwaysApply: true
+---
+
+# FlowPilot — Project Context
+
+## What this is
+
+A lightweight browser extension + web dashboard platform for recording and replaying browser workflows. Users organize workflows into isolated workspaces (one per job/client). The extension records user actions with multi-strategy selector generation, then replays them reliably. The dashboard manages workspaces, provides a visual workflow editor, syncs across machines, and streams execution status in real-time. Positioned as the deterministic, reliable automation layer that AI agents can't yet provide, with architecture designed for AI augmentation in v2+.
+
+## Tech stack
+
+- **Extension:** WXT + TypeScript + React + Tailwind CSS (Manifest V3)
+- **Dashboard:** Next.js 15 (App Router) + TypeScript + shadcn/ui + Tailwind CSS
+- **Database + BaaS:** Supabase (PostgreSQL + RLS + Realtime + Storage)
+- **Auth:** Clerk (10K MAU free, native workspace/org support)
+- **Element selection:** Composite multi-strategy selectors (CSS, XPath, ARIA, text, data attributes)
+- **Monorepo:** Turborepo (shared types between extension and dashboard)
+- **Hosting:** Vercel (dashboard) + Railway (background jobs)
+
+## Key files
+
+- `docs/STATUS.md` — current project state (check FIRST every session)
+- `docs/ARCHITECTURE.md` — system design and data flow
+- `docs/DECISIONS.md` — why we chose what we chose
+- `docs/REQUIREMENTS.md` — phased features with acceptance criteria
+- `.cursor/rules/` — agent behavior rules
+- `.cursor/prompts/` — review agent prompts (Reviewer, Security, QA) used by Cloud Agents
+
+## Architecture summary
+
+Three components: Extension (WXT + React) with service worker, content scripts, and popup UI. Dashboard (Next.js + Vercel) for workspace management, visual editor, and execution history. Supabase (PostgreSQL with JSONB workflows, RLS workspace isolation, Realtime for execution status). Extension communicates with dashboard via REST API (CRUD) and Supabase Realtime (live status). Workflows stored as JSON action sequences with 3-5 composite selectors per element ranked by confidence.

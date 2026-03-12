@@ -1,0 +1,100 @@
+---
+description: Quality gate after every code change. No exceptions.
+alwaysApply: true
+---
+
+# Quality Gate
+
+Runs after EVERY code change — new file, modified file, bug fix. Automatic. No asking.
+
+## Step 1 — Lint
+
+Run `ReadLints` on every file you wrote or modified. Fix every error you introduced.
+
+## Step 2 — Language-specific validation
+
+### TypeScript / Next.js / WXT Extension
+- Test-first: write tests BEFORE implementation
+- `npx tsc --noEmit` → must exit 0
+- Run test suite if one exists (e.g., `npm test`, `npx vitest`) → ALL green
+- Dev server running + page loads + interactive elements work
+- No white screens, no console errors
+
+### SQL / Migrations
+- Migration runs without error
+- New columns/tables reflected in application code
+
+### Other languages
+- Whatever the standard validation tool is for that language, run it
+
+## Step 2b — Test integrity check (CRITICAL — agents fabricate tests)
+
+Research shows AI agents commonly fabricate test results. After running tests, verify:
+
+- Every test file has meaningful assertions (not just `assert True` or empty test bodies)
+- No tests were deleted or weakened compared to the previous commit
+- No unconditional `skip` or `t.Skip()` without documented reason
+- No empty catch/except blocks that silently swallow test failures
+- Test count did not decrease without explanation
+- Tests actually exercise the code path they claim to test
+
+If any of these are violated, fix the tests before proceeding.
+
+## Step 3 — Architecture alignment
+
+Does this change still match `docs/ARCHITECTURE.md`?
+- If no: either fix the code OR update the architecture doc with rationale — never silently diverge
+
+## Step 4 — Commit and push
+
+```
+git add -A
+git commit -m "concise message"
+git push origin master
+```
+
+Every milestone. Not at end of session.
+
+## Step 5 — Automated review via Cloud Agents
+
+After completing a feature, phase, or sensitive change, automatically spawn the appropriate review agents in the background. Do not skip this. Do not wait to be asked. The user does nothing — this is fully automated.
+
+Determine the review level:
+
+| Change type | Review agents to spawn |
+|-------------|------------------------|
+| Small fix (1-3 files, no auth/data) | None — quality gate is sufficient |
+| Feature (new functionality) | Reviewer |
+| Phase completion | Reviewer → QA |
+| Sensitive (auth, payments, DB writes, secrets, user data) | Reviewer → Security → QA |
+| Pre-production / pre-launch | Reviewer → Security → QA |
+
+For each required review agent:
+1. Read the prompt from `.cursor/prompts/{agent}.md`
+2. Spawn a background Cloud Agent (Task tool, `run_in_background: true`) with:
+   - The full agent prompt
+   - The list of files changed and what the feature does
+   - Instruction to read `docs/ARCHITECTURE.md` and `docs/STATUS.md` for project context
+   - Instruction to return findings in the format specified by the prompt
+   - **Use Opus 4.6 for all review agents** — the Builder runs on Sonnet 4.6, so using Opus for review eliminates narcissistic bias (10-25% self-preference when models judge their own output).
+3. When the agent finishes, read its output
+4. Report findings to the user
+5. Fix any required issues
+6. If findings were critical or moderate, re-run the same review agent to verify fixes are adequate
+7. Only move to the next review agent (or next task) after the current one returns APPROVE / SAFE TO SHIP / SHIP
+
+When multiple agents are needed, run Reviewer and Security in **parallel** (they're independent), then QA last (it checks if prior findings were resolved). Deduplicate overlapping findings before presenting to the user.
+
+```
+Builder completes feature
+  → spawn Reviewer + Security in parallel (background)
+    → read both outputs → deduplicate overlapping findings → fix all issues
+      → spawn QA (background, sees prior findings) → read findings → fix
+        → all clear → move on
+```
+
+If only Reviewer is needed (no sensitive change), run it alone. QA always runs last when required.
+
+## If any step fails
+
+Stop. Fix it. Do not proceed. Do not commit with a known failure.
